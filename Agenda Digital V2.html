@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Digital</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .view-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .view-btn:hover {
+            border-color: #667eea;
+        }
+
+        .view-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        .input-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        #taskInput {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        #taskInput:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        #prioritySelect {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        #prioritySelect:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        #addButton {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #addButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #addButton:active {
+            transform: translateY(0);
+        }
+
+        .filter-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        #taskList {
+            list-style: none;
+        }
+
+        .task-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s ease;
+            animation: slideIn 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .task-item.priority-alta {
+            border-left-color: #dc3545;
+        }
+
+        .task-item.priority-media {
+            border-left-color: #ffc107;
+        }
+
+        .task-item.priority-baja {
+            border-left-color: #28a745;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .task-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .task-item.completed {
+            background: #d4edda;
+            opacity: 0.7;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #6c757d;
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: #667eea;
+            flex-shrink: 0;
+        }
+
+        .task-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .task-text {
+            font-size: 16px;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            width: fit-content;
+        }
+
+        .priority-badge.alta {
+            background: #dc3545;
+            color: white;
+        }
+
+        .priority-badge.media {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .priority-badge.baja {
+            background: #28a745;
+            color: white;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+            transform: scale(1.05);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+            font-size: 18px;
+        }
+
+        .stats {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .stat-item {
+            flex: 1;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        /* Estilos para vista de reportes */
+        .report-section {
+            margin-bottom: 30px;
+        }
+
+        .report-header {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .daily-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .daily-stat-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .daily-stat-card h3 {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 10px;
+        }
+
+        .daily-stat-card .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .efficiency-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .efficiency-label {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .efficiency-bar {
+            height: 40px;
+            background: #e0e0e0;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .efficiency-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745 0%, #20c997 50%, #17a2b8 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            transition: width 1s ease;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .last-7-days {
+            margin-top: 30px;
+        }
+
+        .day-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .day-card:hover {
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .day-date {
+            font-weight: 600;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .day-efficiency {
+            font-size: 14px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .day-efficiency.high {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .day-efficiency.medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .day-efficiency.low {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .day-stats-row {
+            display: flex;
+            gap: 15px;
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .day-stats-row span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Agenda Digital</h1>
+        
+        <div class="view-toggle">
+            <button class="view-btn active" onclick="switchView('tasks')">📋 Tareas</button>
+            <button class="view-btn" onclick="switchView('reports')">📊 Reportes</button>
+        </div>
+
+        <!-- Vista de Tareas -->
+        <div id="tasksView" class="view active">
+            <div class="input-container">
+                <div class="input-row">
+                    <input 
+                        type="text" 
+                        id="taskInput" 
+                        placeholder="Escribe una nueva tarea..."
+                        autocomplete="off"
+                    >
+                    <select id="prioritySelect">
+                        <option value="baja">🟢 Baja</option>
+                        <option value="media" selected>🟡 Media</option>
+                        <option value="alta">🔴 Alta</option>
+                    </select>
+                </div>
+                <div class="input-row">
+                    <label style="display: flex; align-items: center; gap: 8px; padding: 10px; background: #f8f9fa; border-radius: 8px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" id="recurringCheckbox" style="width: 18px; height: 18px; cursor: pointer;">
+                        <span>🔄 Tarea recurrente (diaria)</span>
+                    </label>
+                </div>
+                <button id="addButton">Agregar Tarea</button>
+            </div>
+
+            <div class="filter-container">
+                <button class="filter-btn active" data-filter="todas">Todas</button>
+                <button class="filter-btn" data-filter="alta">🔴 Alta</button>
+                <button class="filter-btn" data-filter="media">🟡 Media</button>
+                <button class="filter-btn" data-filter="baja">🟢 Baja</button>
+            </div>
+
+            <ul id="taskList"></ul>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalTasks">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="completedTasks">0</div>
+                    <div class="stat-label">Completadas</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="pendingTasks">0</div>
+                    <div class="stat-label">Pendientes</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista de Reportes -->
+        <div id="reportsView" class="view">
+            <div class="report-section">
+                <div class="report-header">📅 Tareas de Hoy</div>
+                <div class="daily-stats">
+                    <div class="daily-stat-card">
+                        <h3>Total</h3>
+                        <div class="number" id="todayTotal">0</div>
+                    </div>
+                    <div class="daily-stat-card">
+                        <h3>Completadas</h3>
+                        <div class="number" id="todayCompleted">0</div>
+                    </div>
+                    <div class="daily-stat-card">
+                        <h3>Pendientes</h3>
+                        <div class="number" id="todayPending">0</div>
+                    </div>
+                </div>
+
+                <div class="efficiency-container">
+                    <div class="efficiency-label">Eficiencia del Día</div>
+                    <div class="efficiency-bar">
+                        <div class="efficiency-fill" id="efficiencyFill" style="width: 0%">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="report-section">
+                <div class="report-header">📈 Gráfico de Productividad</div>
+                <div class="chart-container">
+                    <canvas id="productivityChart"></canvas>
+                </div>
+            </div>
+
+            <div class="report-section last-7-days">
+                <div class="report-header">📆 Últimos 7 Días</div>
+                <div id="weeklyReport"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        const taskInput = document.getElementById('taskInput');
+        const prioritySelect = document.getElementById('prioritySelect');
+        const recurringCheckbox = document.getElementById('recurringCheckbox');
+        const addButton = document.getElementById('addButton');
+        const taskList = document.getElementById('taskList');
+        const totalTasksEl = document.getElementById('totalTasks');
+        const completedTasksEl = document.getElementById('completedTasks');
+        const pendingTasksEl = document.getElementById('pendingTasks');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+
+        let tasks = [];
+        let currentFilter = 'todas';
+        let productivityChart = null;
+
+        // Cargar datos guardados al iniciar
+        function loadFromMemory() {
+            const savedTasks = localStorage.getItem('tasks');
+            const savedFilter = localStorage.getItem('currentFilter');
+            
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+            }
+            if (savedFilter) {
+                currentFilter = savedFilter;
+            }
+            
+            // Crear instancias diarias de tareas recurrentes
+            createRecurringTasksForToday();
+        }
+
+        // Guardar datos en localStorage
+        function saveToMemory() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            localStorage.setItem('currentFilter', currentFilter);
+        }
+
+        // Función para obtener la fecha en formato YYYY-MM-DD (hora local)
+        function getDateString(date = new Date()) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Función para crear instancias de tareas recurrentes para hoy
+        function createRecurringTasksForToday() {
+            const today = getDateString();
+            const recurringTasks = tasks.filter(t => t.isRecurring);
+            
+            recurringTasks.forEach(recurringTask => {
+                // Verificar si ya existe una instancia de esta tarea recurrente para hoy
+                const existsToday = tasks.some(t => 
+                    t.recurringId === recurringTask.id && 
+                    t.createdAt === today
+                );
+                
+                if (!existsToday) {
+                    // Crear nueva instancia para hoy
+                    tasks.push({
+                        text: recurringTask.text,
+                        priority: recurringTask.priority,
+                        completed: false,
+                        createdAt: today,
+                        completedAt: null,
+                        isRecurring: false,
+                        recurringId: recurringTask.id
+                    });
+                }
+            });
+            
+            saveToMemory();
+        }
+
+        // Función para cambiar entre vistas
+        function switchView(view) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+            
+            if (view === 'tasks') {
+                document.getElementById('tasksView').classList.add('active');
+                document.querySelector('[onclick="switchView(\'tasks\')"]').classList.add('active');
+            } else {
+                document.getElementById('reportsView').classList.add('active');
+                document.querySelector('[onclick="switchView(\'reports\')"]').classList.add('active');
+                updateReports();
+            }
+        }
+
+        // Función para actualizar las estadísticas
+        function updateStats() {
+            const visibleTasks = tasks.filter(t => !t.isRecurring);
+            const total = visibleTasks.length;
+            const completed = visibleTasks.filter(t => t.completed).length;
+            const pending = total - completed;
+
+            totalTasksEl.textContent = total;
+            completedTasksEl.textContent = completed;
+            pendingTasksEl.textContent = pending;
+            
+            saveToMemory();
+            
+            // Si estamos en la vista de reportes, actualizar también los reportes
+            if (document.getElementById('reportsView').classList.contains('active')) {
+                updateReports();
+            }
+        }
+
+        // Función para filtrar tareas
+        function getFilteredTasks() {
+            // Filtrar solo tareas visibles (no recurrentes base o instancias recurrentes de hoy)
+            const today = getDateString();
+            const visibleTasks = tasks.filter(t => {
+                // Si es una tarea recurrente base (plantilla), no mostrarla
+                if (t.isRecurring) return false;
+                return true;
+            });
+            
+            if (currentFilter === 'todas') {
+                return visibleTasks;
+            }
+            return visibleTasks.filter(task => task.priority === currentFilter);
+        }
+
+        // Función para renderizar la lista de tareas
+        function renderTasks() {
+            taskList.innerHTML = '';
+            const filteredTasks = getFilteredTasks();
+
+            if (filteredTasks.length === 0) {
+                const message = currentFilter === 'todas' 
+                    ? 'No hay tareas. ¡Agrega una para comenzar!' 
+                    : `No hay tareas con prioridad ${currentFilter}`;
+                taskList.innerHTML = `<div class="empty-state">${message}</div>`;
+                updateStats();
+                return;
+            }
+
+            filteredTasks.forEach((task) => {
+                const taskIndex = tasks.indexOf(task);
+                const li = document.createElement('li');
+                li.className = `task-item priority-${task.priority} ${task.completed ? 'completed' : ''}`;
+
+                li.innerHTML = `
+                    <input 
+                        type="checkbox" 
+                        class="checkbox" 
+                        ${task.completed ? 'checked' : ''}
+                        onchange="toggleTask(${taskIndex})"
+                    >
+                    <div class="task-content">
+                        <span class="task-text">
+                            ${task.recurringId ? '🔄 ' : ''}${task.text}
+                        </span>
+                        <span class="priority-badge ${task.priority}">
+                            ${task.priority === 'alta' ? '🔴' : task.priority === 'media' ? '🟡' : '🟢'} 
+                            ${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
+                        </span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteTask(${taskIndex})">Eliminar</button>
+                `;
+
+                taskList.appendChild(li);
+            });
+
+            updateStats();
+        }
+
+        // Función para agregar una tarea
+        function addTask() {
+            const taskText = taskInput.value.trim();
+            const priority = prioritySelect.value;
+            const isRecurring = recurringCheckbox.checked;
+
+            if (taskText === '') {
+                alert('Por favor, escribe una tarea');
+                return;
+            }
+
+            if (isRecurring) {
+                // Crear tarea recurrente (plantilla)
+                const recurringId = Date.now();
+                tasks.push({
+                    id: recurringId,
+                    text: taskText,
+                    priority: priority,
+                    completed: false,
+                    createdAt: getDateString(),
+                    completedAt: null,
+                    isRecurring: true
+                });
+                
+                // Crear instancia para hoy
+                tasks.push({
+                    text: taskText,
+                    priority: priority,
+                    completed: false,
+                    createdAt: getDateString(),
+                    completedAt: null,
+                    isRecurring: false,
+                    recurringId: recurringId
+                });
+            } else {
+                // Crear tarea normal
+                tasks.push({
+                    text: taskText,
+                    priority: priority,
+                    completed: false,
+                    createdAt: getDateString(),
+                    completedAt: null,
+                    isRecurring: false
+                });
+            }
+
+            taskInput.value = '';
+            recurringCheckbox.checked = false;
+            taskInput.focus();
+            renderTasks();
+        }
+
+        // Función para marcar/desmarcar tarea como completada
+        function toggleTask(index) {
+            tasks[index].completed = !tasks[index].completed;
+            tasks[index].completedAt = tasks[index].completed ? getDateString() : null;
+            renderTasks();
+            
+            // Actualizar reportes si estamos en esa vista
+            if (document.getElementById('reportsView').classList.contains('active')) {
+                updateReports();
+            }
+        }
+
+        // Función para eliminar una tarea
+        function deleteTask(index) {
+            const task = tasks[index];
+            
+            // Si es una tarea recurrente base, preguntar si eliminar todas las instancias
+            if (task.isRecurring) {
+                if (confirm('¿Deseas eliminar esta tarea recurrente? Esto eliminará todas las instancias futuras.')) {
+                    // Eliminar la plantilla y todas sus instancias
+                    tasks = tasks.filter(t => t.id !== task.id && t.recurringId !== task.id);
+                    renderTasks();
+                    
+                    // Actualizar reportes si estamos en esa vista
+                    if (document.getElementById('reportsView').classList.contains('active')) {
+                        updateReports();
+                    }
+                }
+            } else if (task.recurringId) {
+                // Es una instancia de tarea recurrente, solo eliminar esta instancia
+                if (confirm('Esta es una tarea recurrente. ¿Eliminar solo la tarea de hoy o eliminar la tarea recurrente completa?', 'Solo hoy')) {
+                    tasks.splice(index, 1);
+                    renderTasks();
+                    
+                    // Actualizar reportes si estamos en esa vista
+                    if (document.getElementById('reportsView').classList.contains('active')) {
+                        updateReports();
+                    }
+                }
+            } else {
+                // Tarea normal
+                tasks.splice(index, 1);
+                renderTasks();
+                
+                // Actualizar reportes si estamos en esa vista
+                if (document.getElementById('reportsView').classList.contains('active')) {
+                    updateReports();
+                }
+            }
+        }
+
+        // Función para cambiar filtro
+        function setFilter(filter) {
+            currentFilter = filter;
+            
+            filterButtons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.filter === filter) {
+                    btn.classList.add('active');
+                }
+            });
+
+            saveToMemory();
+            renderTasks();
+        }
+
+        // Función para obtener tareas por día (solo tareas visibles, no plantillas recurrentes)
+        function getTasksByDate(dateString) {
+            return tasks.filter(task => 
+                task.createdAt === dateString && !task.isRecurring
+            );
+        }
+
+        // Función para calcular eficiencia
+        function calculateEfficiency(total, completed) {
+            if (total === 0) return 0;
+            return Math.round((completed / total) * 100);
+        }
+
+        // Función para actualizar reportes
+        function updateReports() {
+            const today = getDateString();
+            const todayTasks = getTasksByDate(today);
+            const todayCompleted = todayTasks.filter(t => t.completed).length;
+            const todayPending = todayTasks.length - todayCompleted;
+            const efficiency = calculateEfficiency(todayTasks.length, todayCompleted);
+
+            // Actualizar estadísticas de hoy
+            document.getElementById('todayTotal').textContent = todayTasks.length;
+            document.getElementById('todayCompleted').textContent = todayCompleted;
+            document.getElementById('todayPending').textContent = todayPending;
+
+            // Actualizar barra de eficiencia
+            const efficiencyFill = document.getElementById('efficiencyFill');
+            efficiencyFill.style.width = efficiency + '%';
+            efficiencyFill.textContent = efficiency + '%';
+
+            // Generar reporte de últimos 7 días
+            generateWeeklyReport();
+
+            // Generar gráfico
+            generateChart();
+        }
+
+        // Función para generar reporte semanal
+        function generateWeeklyReport() {
+            const weeklyReportDiv = document.getElementById('weeklyReport');
+            weeklyReportDiv.innerHTML = '';
+
+            const last7Days = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                last7Days.push(getDateString(date));
+            }
+
+            last7Days.forEach(dateString => {
+                const dayTasks = getTasksByDate(dateString);
+                const completed = dayTasks.filter(t => t.completed).length;
+                const pending = dayTasks.length - completed;
+                const efficiency = calculateEfficiency(dayTasks.length, completed);
+
+                let efficiencyClass = 'low';
+                if (efficiency >= 75) efficiencyClass = 'high';
+                else if (efficiency >= 40) efficiencyClass = 'medium';
+
+                const date = new Date(dateString + 'T00:00:00');
+                const dayName = date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' });
+
+                const isToday = dateString === getDateString();
+                const dayLabel = isToday ? `${dayName} (Hoy)` : dayName;
+
+                const dayCard = document.createElement('div');
+                dayCard.className = 'day-card';
+                dayCard.innerHTML = `
+                    <div class="day-header">
+                        <div class="day-date">${dayLabel}</div>
+                        <div class="day-efficiency ${efficiencyClass}">${efficiency}%</div>
+                    </div>
+                    <div class="day-stats-row">
+                        <span>📋 Total: ${dayTasks.length}</span>
+                        <span>✅ Completadas: ${completed}</span>
+                        <span>⏳ Pendientes: ${pending}</span>
+                    </div>
+                `;
+                weeklyReportDiv.appendChild(dayCard);
+            });
+        }
+
+        // Función para generar gráfico
+        function generateChart() {
+            const ctx = document.getElementById('productivityChart').getContext('2d');
+
+            const last7Days = [];
+            const completedData = [];
+            const pendingData = [];
+            const labels = [];
+
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                const dateString = getDateString(date);
+                const dayTasks = getTasksByDate(dateString);
+                const completed = dayTasks.filter(t => t.completed).length;
+                
+                labels.push(date.toLocaleDateString('es-ES', { weekday: 'short' }));
+                completedData.push(completed);
+                pendingData.push(dayTasks.length - completed);
+            }
+
+            if (productivityChart) {
+                productivityChart.destroy();
+            }
+
+            productivityChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Completadas',
+                            data: completedData,
+                            backgroundColor: 'rgba(40, 167, 69, 0.7)',
+                            borderColor: 'rgba(40, 167, 69, 1)',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Pendientes',
+                            data: pendingData,
+                            backgroundColor: 'rgba(255, 193, 7, 0.7)',
+                            borderColor: 'rgba(255, 193, 7, 1)',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    }
+                }
+            });
+        }
+
+        // Event listeners
+        addButton.addEventListener('click', addTask);
+
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setFilter(btn.dataset.filter);
+            });
+        });
+
+        // Renderizar la lista inicial
+        loadFromMemory();
+        renderTasks();
+        
+        // Restaurar el filtro activo visualmente
+        filterButtons.forEach(btn => {
+            if (btn.dataset.filter === currentFilter) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
